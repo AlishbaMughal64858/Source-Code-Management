@@ -1,25 +1,32 @@
 pipeline {
     agent any
+
     environment {
-        DOCKERHUB_CREDENTIALS = credentials('dockerhub-creds')
-        IMAGE_NAME = "AlishbaMughal64858/docker-demo"  // <-- apna username
-        IMAGE_TAG = "v1.0"
+        DOCKER_IMAGE = "yourdockerhubusername/yourapp"
     }
+
     stages {
         stage('Pull Code') {
             steps {
-                git 'https://github.com/AlishbaMughal64858/Source-Code-Management.git'
+                git branch: 'main', url: 'https://github.com/yourusername/yourrepo.git'
             }
         }
+
         stage('Build Docker Image') {
             steps {
-                sh 'docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .'
+                script {
+                    dockerImage = docker.build("${DOCKER_IMAGE}")
+                }
             }
         }
-        stage('Push Image') {
+
+        stage('Push to Docker Hub') {
             steps {
-                sh 'echo ${DOCKERHUB_CREDENTIALS_PSW} | docker login -u ${DOCKERHUB_CREDENTIALS_USR} --password-stdin'
-                sh 'docker push ${IMAGE_NAME}:${IMAGE_TAG}'
+                script {
+                    docker.withRegistry('https://registry.hub.docker.com', 'dockerhub-credentials') {
+                        dockerImage.push('latest')
+                    }
+                }
             }
         }
     }
